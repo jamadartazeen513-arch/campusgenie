@@ -1,0 +1,6 @@
+{
+  "name": "CampusGenie",
+  "description": "Student-friendly demo chatbot for ABC College of Engineering, Bengaluru grounded strictly in sample college data.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
