@@ -83,21 +83,34 @@ npm run lint           # Runs TypeScript checks
 ### Unit Tests
 
 ```bash
-npx --yes tsx --test src/lib/campusGuard.test.ts src/lib/markdownParser.test.ts server/knowledge.test.ts server/geminiErrors.test.ts server/rag.test.ts
+npx --yes tsx --test src/lib/campusGuard.test.ts src/lib/markdownParser.test.ts src/lib/api.test.ts server/knowledge.test.ts server/geminiErrors.test.ts server/rag.test.ts server/pineconeRag.test.ts server/cors.test.ts
 ```
 
 ---
 
-## Deployment Guide (Render + Vercel / Netlify)
+## Deployment Guide (Vercel Frontend + Render Backend)
 
-- **Backend (Render)**:
-  - Root directory: project root
-  - Build command: `npm install && npm run build`
-  - Start command: `npm start`
-  - Environment variable: `GEMINI_API_KEY` (never expose in frontend env vars)
-- **Frontend (Vercel / Netlify)** (if hosting separately):
-  - Build command: `npm run build`
-  - Output directory: `dist`
-  - Proxy `/api/*` requests to your Render backend URL.
-- **Database Upgrade (Optional MongoDB Atlas)**:
-  - Replace the file-backed events helper inside `server/rag.ts` (`parseCollegeEvents` / `queryCampusEvents`) with a Mongoose or MongoDB driver collection while keeping the `get_live_events` tool contract unchanged.
+Keep `VITE_API_BASE_URL` and `FRONTEND_ORIGINS` **unset** for local development (`npm run dev` serves both frontend and `/api/*` on `http://localhost:3000`).
+
+### 1. Backend on Render (Web Service)
+- **Root Directory:** `.` (project root — required so `server.ts` can access `server/`, `src/lib/`, and `public/assets/aistudio/`)
+- **Build Command:** `npm install`
+- **Start Command:** `npm start` (`NODE_ENV=production tsx server.ts`)
+- **Health Check Path:** `/api/health`
+- **Render Environment Variables (Backend only — never put secrets in Vercel):**
+  - `GEMINI_API_KEY` — Gemini API key for chat, streaming, embeddings, study planner, notice OCR, and translation
+  - `PINECONE_API_KEY` — Pinecone API key for college document vector indexing & retrieval
+  - `PINECONE_INDEX_NAME` — Pinecone index name (or index host URL)
+  - `FRONTEND_ORIGINS` — Comma-separated allowed Vercel origins (for example: `https://your-app.vercel.app,https://your-app-*.vercel.app`)
+  - `NODE_ENV` — `production`
+
+### 2. Frontend on Vercel
+- **Root Directory:** `.` (project root)
+- **Framework Preset:** `Vite`
+- **Build Command:** `npm run build` (`vite build`)
+- **Output Directory:** `dist`
+- **Vercel Environment Variables (Frontend only):**
+  - `VITE_API_BASE_URL` — Your deployed Render backend base URL with no trailing slash (for example: `https://your-backend.onrender.com`)
+
+### Optional Database Upgrade (MongoDB Atlas)
+- Replace the file-backed events helper inside `server/rag.ts` (`parseCollegeEvents` / `queryCampusEvents`) with a Mongoose or MongoDB driver collection while keeping the `get_live_events` tool contract unchanged.

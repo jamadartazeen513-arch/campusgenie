@@ -269,8 +269,7 @@ async function createApp() {
   app.set('trust proxy', 1);
 
   const allowedOrigins = parseAllowedOrigins({
-    FRONTEND_URL: process.env.FRONTEND_URL,
-    ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS,
+    FRONTEND_ORIGINS: process.env.FRONTEND_ORIGINS,
   });
 
   // Allow split Vercel frontend -> Render backend API requests (including SSE & preflight)
@@ -278,9 +277,14 @@ async function createApp() {
     const cors = resolveCorsHeaders(req.headers.origin, {
       allowedOrigins,
       isProduction,
+      requestHost: [req.get('host'), req.get('x-forwarded-host')],
     });
     if (cors.varyOrigin) {
       res.setHeader('Vary', 'Origin');
+    }
+    if (cors.rejected) {
+      res.status(403).json({ error: 'Origin not allowed by CORS.' });
+      return;
     }
     if (cors.allowOrigin) {
       res.setHeader('Access-Control-Allow-Origin', cors.allowOrigin);
